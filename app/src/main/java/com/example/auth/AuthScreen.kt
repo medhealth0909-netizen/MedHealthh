@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,12 +58,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
 import com.example.R
 import com.example.data.AppLanguage
 import com.example.ui.strings.stringsFor
 import com.example.ui.theme.DisclaimerBg
 import com.example.ui.theme.DisclaimerBorder
 import com.example.ui.theme.DisclaimerText
+import kotlinx.coroutines.delay
 
 @Composable
 fun AuthScreen(
@@ -72,13 +76,17 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
     val strings = stringsFor(language)
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    // Defer CredentialManager IPC until after the first window frame is committed so
+    // SurfaceSyncGroup never stalls waiting on Play Services cold-start initialization.
     LaunchedEffect(Unit) {
+        withFrameNanos { }
+        delay(500L)
+        val credentialManager = CredentialManager.create(context)
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -162,12 +170,20 @@ fun AuthScreen(
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
-                modifier = Modifier.fillMaxWidth(),
+                tonalElevation = 1.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(28.dp)),
             ) {
                 Box(modifier = Modifier.fillMaxWidth().height(176.dp)) {
                     AsyncImage(
-                        model = R.drawable.img_hero_wellness,
+                        model = remember(context) {
+                            ImageRequest.Builder(context)
+                                .data(R.drawable.img_hero_wellness)
+                                .precision(Precision.INEXACT)
+                                .crossfade(false)
+                                .build()
+                        },
                         contentDescription = "MedHealth wellness artwork",
                         placeholder = heroPreviewPainter,
                         error = heroPreviewPainter,
@@ -183,11 +199,16 @@ fun AuthScreen(
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xFF05775D),
-                            shadowElevation = 6.dp,
                             modifier = Modifier.size(64.dp),
                         ) {
                             AsyncImage(
-                                model = R.drawable.medhealth_icon,
+                                model = remember(context) {
+                                    ImageRequest.Builder(context)
+                                        .data(R.drawable.medhealth_icon)
+                                        .precision(Precision.INEXACT)
+                                        .crossfade(false)
+                                        .build()
+                                },
                                 contentDescription = "MedHealth logo",
                                 placeholder = iconPreviewPainter,
                                 error = iconPreviewPainter,
@@ -275,7 +296,7 @@ fun AuthScreen(
                     isLoading = true
                     onGoogleSignInClicked(
                         context = context,
-                        credentialManager = credentialManager,
+                        credentialManager = CredentialManager.create(context),
                         onAuthSuccess = {
                             isLoading = false
                             onAuthSuccess()

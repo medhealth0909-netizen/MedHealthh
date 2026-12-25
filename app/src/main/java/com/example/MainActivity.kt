@@ -109,14 +109,16 @@ fun MedHealthRoot() {
     val languagePreferences = remember(context) { LanguagePreferences(context.applicationContext) }
     val savedLanguage by languagePreferences.languageFlow.collectAsStateWithLifecycle(initialValue = AppLanguage.EN)
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(null) }
 
     DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+        val auth = Firebase.auth
+        currentUser = auth.currentUser
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            currentUser = firebaseAuth.currentUser
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
     }
 
     val user = currentUser
@@ -147,7 +149,6 @@ private fun MedHealthAuthenticatedApp(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val viewModel: MedHealthViewModel = viewModel(
@@ -415,7 +416,7 @@ private fun MedHealthAuthenticatedApp(
                                             },
                                             onOpenAdminPanel = { showAdminPanel = true },
                                             onSignOut = {
-                                                signOutWithCleanup(credentialManager, scope)
+                                                signOutWithCleanup(CredentialManager.create(context), scope)
                                             },
                                         )
                                     }

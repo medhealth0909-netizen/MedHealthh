@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
 import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.Category
@@ -121,10 +124,18 @@ fun EditorialImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
+    val context = LocalContext.current
     val fallbackRes = resolveBlogFallbackRes(imageKey)
     val previewPainter = if (LocalInspectionMode.current) painterResource(fallbackRes) else null
+    val request = androidx.compose.runtime.remember(context, imageKey) {
+        ImageRequest.Builder(context)
+            .data(resolveBlogImageModel(imageKey))
+            .precision(Precision.INEXACT)
+            .crossfade(false)
+            .build()
+    }
     AsyncImage(
-        model = resolveBlogImageModel(imageKey),
+        model = request,
         contentDescription = contentDescription,
         placeholder = previewPainter,
         error = painterResource(fallbackRes),
@@ -140,7 +151,15 @@ fun MedHealthLogoHeader(
     onLanguageToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val logoPreview = if (LocalInspectionMode.current) painterResource(R.drawable.medhealth_icon) else null
+    val logoRequest = androidx.compose.runtime.remember(context) {
+        ImageRequest.Builder(context)
+            .data(R.drawable.medhealth_icon)
+            .precision(Precision.INEXACT)
+            .crossfade(false)
+            .build()
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -153,11 +172,10 @@ fun MedHealthLogoHeader(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = Color(0xFF05775D),
-                shadowElevation = 2.dp,
                 modifier = Modifier.size(44.dp),
             ) {
                 AsyncImage(
-                    model = R.drawable.medhealth_icon,
+                    model = logoRequest,
                     contentDescription = "MedHealth logo",
                     placeholder = logoPreview,
                     error = logoPreview,
