@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
+        && request.auth.token.email == 'medhealth0909@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.language in ['en', 'hi']
+        && data.role in ['user', 'admin']
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.userId is string && isValidId(data.userId)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.blogId is string && isValidId(data.blogId)
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200
+        && data.titleHi is string && data.titleHi.size() >= 1 && data.titleHi.size() <= 200
+        && data.categoryEn is string && data.categoryEn.size() >= 1 && data.categoryEn.size() <= 100
+        && data.categoryHi is string && data.categoryHi.size() >= 1 && data.categoryHi.size() <= 100
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 500
+        && data.readTimeMinutes is int && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 120
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMedicine(data) {
+      return data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.nameHi is string && data.nameHi.size() >= 1 && data.nameHi.size() <= 120
+        && data.categoryId is string && isValidId(data.categoryId)
+        && data.categoryEn is string && data.categoryEn.size() >= 1 && data.categoryEn.size() <= 80
+        && data.categoryHi is string && data.categoryHi.size() >= 1 && data.categoryHi.size() <= 80
+        && data.usesEn is string && data.usesEn.size() >= 1 && data.usesEn.size() <= 1200
+        && data.usesHi is string && data.usesHi.size() >= 1 && data.usesHi.size() <= 1200
+        && data.sideEffectsEn is string && data.sideEffectsEn.size() >= 1 && data.sideEffectsEn.size() <= 1000
+        && data.sideEffectsHi is string && data.sideEffectsHi.size() >= 1 && data.sideEffectsHi.size() <= 1000
+        && data.precautionsEn is string && data.precautionsEn.size() >= 1 && data.precautionsEn.size() <= 1200
+        && data.precautionsHi is string && data.precautionsHi.size() >= 1 && data.precautionsHi.size() <= 1200
+        && data.safeUseEn is string && data.safeUseEn.size() >= 1 && data.safeUseEn.size() <= 1200
+        && data.safeUseHi is string && data.safeUseHi.size() >= 1 && data.safeUseHi.size() <= 1200
+        && data.status in ['published', 'draft']
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHealthBlog(data) {
+      return data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 160
+        && data.titleHi is string && data.titleHi.size() >= 3 && data.titleHi.size() <= 160
+        && data.summaryEn is string && data.summaryEn.size() >= 5 && data.summaryEn.size() <= 400
+        && data.summaryHi is string && data.summaryHi.size() >= 5 && data.summaryHi.size() <= 400
+        && data.contentEn is string && data.contentEn.size() >= 10 && data.contentEn.size() <= 10000
+        && data.contentHi is string && data.contentHi.size() >= 10 && data.contentHi.size() <= 10000
+        && data.categoryId is string && isValidId(data.categoryId)
+        && data.categoryEn is string && data.categoryEn.size() >= 1 && data.categoryEn.size() <= 80
+        && data.categoryHi is string && data.categoryHi.size() >= 1 && data.categoryHi.size() <= 80
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 500
+        && data.readTimeMinutes is int && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 120
+        && data.featured is bool
+        && data.status in ['published', 'draft']
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 80
+        && data.nameHi is string && data.nameHi.size() >= 2 && data.nameHi.size() <= 80
+        && data.scope in ['blog', 'medicine']
+        && data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 500
+        && data.status in ['published', 'archived']
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User profiles (PII protected: owner or admin only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().userId == request.auth.uid
+        && incoming().role == 'user'
+        && incoming().keys().hasAll(['userId', 'displayName', 'email', 'language', 'role', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'language', 'role', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'language', 'updatedAt']))
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+
+      // 1b. User-scoped bookmarked health blogs
+      match /bookmarks/{blogId} {
+        allow get: if isOwner(userId) && isValidId(blogId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(blogId)
+          && incoming().blogId == blogId
+          && incoming().keys().hasAll(['blogId', 'titleEn', 'titleHi', 'categoryEn', 'categoryHi', 'imageKey', 'readTimeMinutes', 'createdAt'])
+          && incoming().keys().hasOnly(['blogId', 'titleEn', 'titleHi', 'categoryEn', 'categoryHi', 'imageKey', 'readTimeMinutes', 'createdAt'])
+          && isValidBookmark(incoming());
+        allow delete: if isOwner(userId) && isValidId(blogId);
+      }
+    }
+
+    // 2. Authoritative admin grants
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(adminUid)
+        && isAdmin()
+        && incoming().userId == adminUid
+        && incoming().grantedBy == request.auth.uid
+        && incoming().keys().hasAll(['userId', 'email', 'grantedBy', 'createdAt'])
+        && incoming().keys().hasOnly(['userId', 'email', 'grantedBy', 'createdAt'])
+        && isValidAdminGrant(incoming());
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    // 3. Medicines encyclopedia
+    match /medicines/{medicineId} {
+      allow get: if isSignedIn() && isValidId(medicineId) && (existing().status == 'published' || isAdmin());
+      allow list: if (isSignedIn() && existing().status == 'published') || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(medicineId)
+        && isAdmin()
+        && incoming().keys().hasAll(['nameEn', 'nameHi', 'categoryId', 'categoryEn', 'categoryHi', 'usesEn', 'usesHi', 'sideEffectsEn', 'sideEffectsHi', 'precautionsEn', 'precautionsHi', 'safeUseEn', 'safeUseHi', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['nameEn', 'nameHi', 'categoryId', 'categoryEn', 'categoryHi', 'usesEn', 'usesHi', 'sideEffectsEn', 'sideEffectsHi', 'precautionsEn', 'precautionsHi', 'safeUseEn', 'safeUseHi', 'status', 'createdAt', 'updatedAt'])
+        && isValidMedicine(incoming());
+      allow update: if isSignedIn()
+        && isValidId(medicineId)
+        && isValidMedicine(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nameEn', 'nameHi', 'categoryId', 'categoryEn', 'categoryHi', 'usesEn', 'usesHi', 'sideEffectsEn', 'sideEffectsHi', 'precautionsEn', 'precautionsHi', 'safeUseEn', 'safeUseHi', 'status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(medicineId) && isAdmin();
+    }
+
+    // 4. Health blogs & fat loss education
+    match /blogs/{blogId} {
+      allow get: if isSignedIn() && isValidId(blogId) && (existing().status == 'published' || isAdmin());
+      allow list: if (isSignedIn() && existing().status == 'published') || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(blogId)
+        && isAdmin()
+        && incoming().keys().hasAll(['titleEn', 'titleHi', 'summaryEn', 'summaryHi', 'contentEn', 'contentHi', 'categoryId', 'categoryEn', 'categoryHi', 'authorName', 'imageKey', 'readTimeMinutes', 'featured', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['titleEn', 'titleHi', 'summaryEn', 'summaryHi', 'contentEn', 'contentHi', 'categoryId', 'categoryEn', 'categoryHi', 'authorName', 'imageKey', 'readTimeMinutes', 'featured', 'status', 'createdAt', 'updatedAt'])
+        && isValidHealthBlog(incoming());
+      allow update: if isSignedIn()
+        && isValidId(blogId)
+        && isValidHealthBlog(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['titleEn', 'titleHi', 'summaryEn', 'summaryHi', 'contentEn', 'contentHi', 'categoryId', 'categoryEn', 'categoryHi', 'authorName', 'imageKey', 'readTimeMinutes', 'featured', 'status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(blogId) && isAdmin();
+    }
+
+    // 5. Categories
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && (existing().status == 'published' || isAdmin());
+      allow list: if (isSignedIn() && existing().status == 'published') || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(categoryId)
+        && isAdmin()
+        && incoming().keys().hasAll(['nameEn', 'nameHi', 'scope', 'iconKey', 'displayOrder', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['nameEn', 'nameHi', 'scope', 'iconKey', 'displayOrder', 'status', 'createdAt', 'updatedAt'])
+        && isValidCategory(incoming());
+      allow update: if isSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nameEn', 'nameHi', 'scope', 'iconKey', 'displayOrder', 'status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+  }
+}

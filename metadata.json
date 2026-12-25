@@ -1,0 +1,6 @@
+{
+  "name": "MedHealth",
+  "description": "Your Health Partner — Bilingual (English & Hindi) medicine reference, evidence-based health blogs, fat loss education, bookmarks, and admin management powered by Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

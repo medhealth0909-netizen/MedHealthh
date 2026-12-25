@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user account and language preference for MedHealth.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address (PII restricted to owner and admins)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "language": { "type": "string", "enum": ["en", "hi"], "description": "Preferred UI language." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "RBAC role controlled exclusively by admins." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated on modification." }
+      },
+      "required": ["userId", "displayName", "email", "language", "role", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "Admin Grant",
+      "description": "Authoritative document granting admin privileges to a UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Granted admin UID matching document ID." },
+        "email": { "type": "string", "description": "Admin email for directory display." },
+        "grantedBy": { "type": "string", "description": "UID of the admin who granted access." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "email", "grantedBy", "createdAt"]
+    },
+    "Bookmark": {
+      "title": "Article Bookmark",
+      "description": "User-saved favorite health blog article.",
+      "type": "object",
+      "properties": {
+        "blogId": { "type": "string", "description": "Referenced blog article ID." },
+        "titleEn": { "type": "string", "description": "English article title snapshot." },
+        "titleHi": { "type": "string", "description": "Hindi article title snapshot." },
+        "categoryEn": { "type": "string", "description": "English category snapshot." },
+        "categoryHi": { "type": "string", "description": "Hindi category snapshot." },
+        "imageKey": { "type": "string", "description": "Image key or HTTPS URL." },
+        "readTimeMinutes": { "type": "integer", "description": "Estimated read time in minutes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when bookmarked." }
+      },
+      "required": ["blogId", "titleEn", "titleHi", "categoryEn", "categoryHi", "imageKey", "readTimeMinutes", "createdAt"]
+    },
+    "Medicine": {
+      "title": "Medicine Reference",
+      "description": "Educational medicine reference entry without prescriptions or dosage instructions.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "description": "English medicine name." },
+        "nameHi": { "type": "string", "description": "Hindi medicine name." },
+        "categoryId": { "type": "string", "description": "Medicine category ID." },
+        "categoryEn": { "type": "string", "description": "English category name." },
+        "categoryHi": { "type": "string", "description": "Hindi category name." },
+        "usesEn": { "type": "string", "description": "General educational uses in English." },
+        "usesHi": { "type": "string", "description": "General educational uses in Hindi." },
+        "sideEffectsEn": { "type": "string", "description": "Common side effects in English." },
+        "sideEffectsHi": { "type": "string", "description": "Common side effects in Hindi." },
+        "precautionsEn": { "type": "string", "description": "Precautions and warnings in English." },
+        "precautionsHi": { "type": "string", "description": "Precautions and warnings in Hindi." },
+        "safeUseEn": { "type": "string", "description": "General safe use guidance in English." },
+        "safeUseHi": { "type": "string", "description": "General safe use guidance in Hindi." },
+        "status": { "type": "string", "enum": ["published", "draft"], "description": "Publication state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["nameEn", "nameHi", "categoryId", "categoryEn", "categoryHi", "usesEn", "usesHi", "sideEffectsEn", "sideEffectsHi", "precautionsEn", "precautionsHi", "safeUseEn", "safeUseHi", "status", "createdAt", "updatedAt"]
+    },
+    "HealthBlog": {
+      "title": "Health Blog Article",
+      "description": "Bilingual evidence-based wellness and fat-loss educational article.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string", "description": "English article title." },
+        "titleHi": { "type": "string", "description": "Hindi article title." },
+        "summaryEn": { "type": "string", "description": "English short summary." },
+        "summaryHi": { "type": "string", "description": "Hindi short summary." },
+        "contentEn": { "type": "string", "description": "English full body text." },
+        "contentHi": { "type": "string", "description": "Hindi full body text." },
+        "categoryId": { "type": "string", "description": "Blog category ID." },
+        "categoryEn": { "type": "string", "description": "English category name." },
+        "categoryHi": { "type": "string", "description": "Hindi category name." },
+        "authorName": { "type": "string", "description": "Author or editorial team name." },
+        "imageKey": { "type": "string", "description": "Bundled drawable key or HTTPS URL." },
+        "readTimeMinutes": { "type": "integer", "description": "Estimated read time in minutes." },
+        "featured": { "type": "boolean", "description": "Whether highlighted on the Home screen." },
+        "status": { "type": "string", "enum": ["published", "draft"], "description": "Publication state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["titleEn", "titleHi", "summaryEn", "summaryHi", "contentEn", "contentHi", "categoryId", "categoryEn", "categoryHi", "authorName", "imageKey", "readTimeMinutes", "featured", "status", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Category for organizing health blogs or medicine entries.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "description": "English label." },
+        "nameHi": { "type": "string", "description": "Hindi label." },
+        "scope": { "type": "string", "enum": ["blog", "medicine"], "description": "Target content section." },
+        "iconKey": { "type": "string", "description": "Icon identifier key." },
+        "displayOrder": { "type": "integer", "description": "Display sorting priority." },
+        "status": { "type": "string", "enum": ["published", "archived"], "description": "Visibility status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["nameEn", "nameHi", "scope", "iconKey", "displayOrder", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and language preferences."
+    },
+    "/users/{userId}/bookmarks/{blogId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Per-user saved and bookmarked health blog articles."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Authoritative admin role records."
+    },
+    "/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/Medicine" },
+      "description": "Bilingual medicine reference encyclopedia."
+    },
+    "/blogs/{blogId}": {
+      "schema": { "$ref": "#/entities/HealthBlog" },
+      "description": "Bilingual health, nutrition, fitness, and fat loss education blogs."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Bilingual categories for blogs and medicines."
+    }
+  }
+}
